@@ -255,6 +255,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 17504702}
   m_CullTransparentMesh: 1
+--- !u!1 &118371304
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 118371305}
+  m_Layer: 0
+  m_Name: PuntoB
+  m_TagString: Untagged
+  m_Icon: {fileID: -964228994112308473, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &118371305
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 118371304}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 4.62, y: 2.93, z: -11.55}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &173203023 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 10af10f79b40d0847bb5f2def463deb5, type: 3}
@@ -1263,6 +1294,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1567224610}
   m_CullTransparentMesh: 1
+--- !u!1 &1685823549
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1685823550}
+  m_Layer: 0
+  m_Name: puntoA
+  m_TagString: Untagged
+  m_Icon: {fileID: -964228994112308473, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1685823550
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1685823549}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -4.09, y: 2.93, z: -11.55}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1749308769
 GameObject:
   m_ObjectHideFlags: 0
@@ -1309,6 +1371,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   prefabsAlimentos:
   - {fileID: 919132149155446097, guid: 99ae591795b7cbf41800c880b48d2e03, type: 3}
+  - {fileID: 4247734007801532646, guid: 2a8ebb42e9c7b5d43bae590fff4a41bc, type: 3}
+  - {fileID: 8072090516023667027, guid: 9527547e2cd78794fb5ea948e0e0acd7, type: 3}
+  - {fileID: 2389539931621212456, guid: a2637589e98b5b048bb930942e6b59e4, type: 3}
+  - {fileID: 1553160827228018411, guid: 55f232c85429ed34b89bfbc2becbb526, type: 3}
+  - {fileID: 3978890324478445354, guid: 24d90754653de1f479e7a162d39a4c7e, type: 3}
+  - {fileID: 4049085528388438138, guid: f5f5331df8d3d334c9cc9c03b99d617c, type: 3}
+  - {fileID: 2469599923091190105, guid: 69b0b7e29e0618440a5d66973d4ab191, type: 3}
+  - {fileID: 295619425872875697, guid: c145fc5736e9e904dba79fc8d961c178, type: 3}
+  - {fileID: 7596934918030096836, guid: e96b2272fd72d794c8e1e96ee2a2f86d, type: 3}
+  - {fileID: 4324225254618869851, guid: 7ceb5678213c12241931d60f9ac5313b, type: 3}
+  - {fileID: 8234448727077499707, guid: 0524be737407a4e41975227f042ac161, type: 3}
+  puntoA: {fileID: 1685823550}
+  puntoB: {fileID: 118371305}
+  velocidad: 1
 --- !u!4 &1793181956 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 116a5efc3b3052641af68de86da723dc, type: 3}
@@ -1564,3 +1640,5 @@ SceneRoots:
   - {fileID: 678113899}
   - {fileID: 725767634}
   - {fileID: 1749308770}
+  - {fileID: 118371305}
+  - {fileID: 1685823550}
