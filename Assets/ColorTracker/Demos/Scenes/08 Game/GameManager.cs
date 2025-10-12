@@ -7,6 +7,9 @@ public class GameManager : MonoBehaviour
 
     private int puntajeTotal = 0;
     public TextMeshProUGUI textoPuntaje;
+    public TextMeshProUGUI textoPutajeFinal;
+
+    public int PuntajeTotal { get => puntajeTotal; set => puntajeTotal = value; }
 
     void Awake()
     {
@@ -22,12 +25,13 @@ public class GameManager : MonoBehaviour
 
     public void SumarPuntos(int puntos)
     {
-        puntajeTotal += puntos;
+        PuntajeTotal += puntos;
         ActualizarTexto();
     }
 
     private void ActualizarTexto()
     {
-        textoPuntaje.text = "Puntaje: " + puntajeTotal.ToString();
+        textoPuntaje.text = "Puntaje: " + PuntajeTotal.ToString();
+        textoPutajeFinal.text = "Tu Puntaje Final es: " + puntajeTotal.ToString();   
     }
 }

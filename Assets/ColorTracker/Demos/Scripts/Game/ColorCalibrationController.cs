@@ -1,8 +1,10 @@
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
+using System;
+using System.Collections;
 using System.Linq;
+using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class ColorCalibrationController : MonoBehaviour, IPointerClickHandler
 {
@@ -13,82 +15,166 @@ public class ColorCalibrationController : MonoBehaviour, IPointerClickHandler
     public Text hsvText; // opcional
 
     [Header("Perfil")]
-    public ColorTrackingProfile profile; // arrastra tu asset aquí
+    public ColorTrackingProfile profile; // arrastrá tu asset aquí
 
     [Header("Webcam")]
+    [Tooltip("Solo se usa como fallback si el arranque por nombre no entrega frames.")]
     public int requestedWidth = 640, requestedHeight = 480, requestedFPS = 30;
 
     WebCamTexture camTex;
-    Texture2D displayTex;
-    bool mirror;
+    bool mirror = true;
 
     void Start()
     {
+        StartCoroutine(InitCalibration());
+    }
+
+    void OnDestroy()
+    {
+        if (camTex != null)
+        {
+            camTex.Stop();
+            Destroy(camTex);
+            camTex = null;
+        }
+    }
+
+    IEnumerator InitCalibration()
+    {
+        // Cargar preferencias del perfil y espejo
         if (profile != null) profile.LoadFromPrefs();
         mirror = profile != null ? profile.mirrorHorizontal : true;
 
-        // Poblar cámaras
+        // Permisos
+        if (!Application.HasUserAuthorization(UserAuthorization.WebCam))
+            yield return Application.RequestUserAuthorization(UserAuthorization.WebCam);
+
+        // Poblar dropdown
         var devices = WebCamTexture.devices;
         cameraDropdown.ClearOptions();
         cameraDropdown.AddOptions(devices.Select(d => d.name).ToList());
-        cameraDropdown.onValueChanged.AddListener(StartSelectedCamera);
+        cameraDropdown.onValueChanged.AddListener(i => StartCoroutine(StartSelectedCameraCo(i)));
 
         // Toggle espejo
         mirrorToggle.isOn = mirror;
-        mirrorToggle.onValueChanged.AddListener(v => mirror = v);
+        mirrorToggle.onValueChanged.AddListener(v =>
+        {
+            mirror = v;
+            if (cameraView != null)
+                cameraView.uvRect = mirror ? new Rect(1, 0, -1, 1) : new Rect(0, 0, 1, 1);
+        });
 
-        // Empezar con la primera "real" si existe
+        // Elegir default: primera “real” si existe
         int startIndex = 0;
         for (int i = 0; i < devices.Length; i++)
         {
             var n = devices[i].name.ToLower();
             if (!n.Contains("obs") && !n.Contains("virtual")) { startIndex = i; break; }
         }
-        cameraDropdown.value = startIndex;
-        StartSelectedCamera(startIndex);
+
+        if (devices.Length > 0)
+        {
+            cameraDropdown.value = Mathf.Clamp(startIndex, 0, devices.Length - 1);
+            yield return StartCoroutine(StartSelectedCameraCo(cameraDropdown.value));
+        }
+        else
+        {
+            Debug.LogWarning("[Calibration] No se detectaron cámaras.");
+        }
     }
 
-    void OnDestroy()
+    IEnumerator StartSelectedCameraCo(int index)
     {
-        if (camTex != null) { camTex.Stop(); Destroy(camTex); }
-    }
+        // Apagar anterior si existe
+        if (camTex != null)
+        {
+            camTex.Stop();
+            Destroy(camTex);
+            camTex = null;
+        }
 
-    void StartSelectedCamera(int index)
-    {
-        if (camTex != null) { camTex.Stop(); Destroy(camTex); }
-        var name = WebCamTexture.devices[Mathf.Clamp(index, 0, WebCamTexture.devices.Length - 1)].name;
-        camTex = new WebCamTexture(name, requestedWidth, requestedHeight, requestedFPS);
+        var devices = WebCamTexture.devices;
+        if (devices == null || devices.Length == 0) yield break;
+
+        index = Mathf.Clamp(index, 0, devices.Length - 1);
+        string name = devices[index].name;
+
+        // 1) Intento “suave”: nombre solo (deja que negocie formato)
+        camTex = new WebCamTexture(name);
         camTex.Play();
 
-        int w = camTex.width > 0 ? camTex.width : requestedWidth;
-        int h = camTex.height > 0 ? camTex.height : requestedHeight;
-        if (displayTex == null || displayTex.width != w || displayTex.height != h)
-            displayTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        bool ok = false;
+        yield return StartCoroutine(WaitForFirstFrame(camTex, 3f, r => ok = r));
 
-        cameraView.texture = displayTex;
-        FitRawImage(cameraView, w, h);
+        if (!ok)
+        {
+            // 2) Fallback: forzar preset pedido
+            Debug.LogWarning($"[Calibration] {name} no entregó frames con preset libre. Probando fallback {requestedWidth}x{requestedHeight}@{requestedFPS}...");
+            camTex.Stop();
+            Destroy(camTex);
+
+            camTex = new WebCamTexture(name, requestedWidth, requestedHeight, requestedFPS);
+            camTex.Play();
+
+            ok = false;
+            yield return StartCoroutine(WaitForFirstFrame(camTex, 3f, r => ok = r));
+
+            if (!ok)
+            {
+                Debug.LogError($"[Calibration] {name} no entregó frames (¿OBS Virtual Camera iniciada? ¿Otra app usando la cámara?).");
+                camTex.Stop();
+                Destroy(camTex);
+                camTex = null;
+                yield break;
+            }
+        }
+
+        // Mostrar directo la WebCamTexture en el RawImage
+        cameraView.texture = camTex;
+        cameraView.uvRect = mirror ? new Rect(1, 0, -1, 1) : new Rect(0, 0, 1, 1);
+        FitRawImage(cameraView, camTex.width, camTex.height);
+    }
+
+    // Corrutina que “devuelve” bool vía callback
+    IEnumerator WaitForFirstFrame(WebCamTexture tex, float timeoutSeconds, Action<bool> done)
+    {
+        float t0 = Time.realtimeSinceStartup;
+        while (Time.realtimeSinceStartup - t0 < timeoutSeconds)
+        {
+            if (tex != null && tex.didUpdateThisFrame && tex.width > 16 && tex.height > 16)
+            {
+                done?.Invoke(true);
+                yield break;
+            }
+            yield return null;
+        }
+        done?.Invoke(false);
+    }
+
+    public void RefreshCameras()
+    {
+        var devices = WebCamTexture.devices;
+        cameraDropdown.ClearOptions();
+        cameraDropdown.AddOptions(devices.Select(d => d.name).ToList());
     }
 
     void Update()
     {
-        if (camTex == null || !camTex.isPlaying) return;
-
-        var pixels = camTex.GetPixels32();
-        if (mirror) BlitMirrored(pixels, camTex.width, camTex.height, displayTex);
-        else displayTex.SetPixels32(pixels);
-        displayTex.Apply(false, false);
+        // Si algún día necesitás lógica por frame:
+        // if (camTex != null && camTex.isPlaying && camTex.didUpdateThisFrame) { ... }
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (camTex == null || !camTex.isPlaying) return;
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(cameraView.rectTransform, eventData.position, null, out var local))
             return;
 
         var rect = cameraView.rectTransform.rect;
         if (!rect.Contains(local)) return;
 
-        // Convertir a coords de la textura considerando letterbox/pillarbox
-        float texW = displayTex.width, texH = displayTex.height;
+        // Letterbox/pillarbox en el RawImage
+        float texW = camTex.width, texH = camTex.height;
         float rectW = rect.width, rectH = rect.height;
         float arTex = texW / texH, arRect = rectW / rectH;
 
@@ -102,14 +188,14 @@ public class ColorCalibrationController : MonoBehaviour, IPointerClickHandler
 
         float u = px / drawnW;
         float v = py / drawnH;
+        if (mirror) u = 1f - u;
 
-        int tx = Mathf.Clamp(Mathf.RoundToInt((mirror ? (1f - u) : u) * (camTex.width - 1)), 0, camTex.width - 1);
+        int tx = Mathf.Clamp(Mathf.RoundToInt(u * (camTex.width - 1)), 0, camTex.width - 1);
         int ty = Mathf.Clamp(Mathf.RoundToInt(v * (camTex.height - 1)), 0, camTex.height - 1);
 
         var c = camTex.GetPixel(tx, ty);
         Color.RGBToHSV(c, out float H, out float S, out float V);
 
-        // Guardar en perfil (centro + rangos sugeridos)
         if (profile != null)
         {
             profile.hCenter = H; profile.sCenter = S; profile.vCenter = V;
@@ -129,24 +215,16 @@ public class ColorCalibrationController : MonoBehaviour, IPointerClickHandler
         SceneManager.LoadScene("Menu");
     }
 
-    void BlitMirrored(Color32[] src, int w, int h, Texture2D dst)
-    {
-        var row = new Color32[w];
-        for (int y = 0; y < h; y++)
-        {
-            int rowIdx = y * w;
-            for (int x = 0; x < w; x++) row[x] = src[rowIdx + (w - 1 - x)];
-            dst.SetPixels32(0, y, w, 1, row);
-        }
-    }
-
     void FitRawImage(RawImage img, int texW, int texH)
     {
         var rt = img.rectTransform;
         var canvas = img.canvas;
         float cw = canvas ? canvas.pixelRect.width : Screen.width;
         float ch = canvas ? canvas.pixelRect.height : Screen.height;
-        float arTex = (float)texW / texH, arCanvas = cw / ch;
+
+        float arTex = (float)texW / texH;
+        float arCanvas = cw / ch;
+
         if (arTex > arCanvas) rt.sizeDelta = new Vector2(cw, cw / arTex);
         else rt.sizeDelta = new Vector2(ch * arTex, ch);
     }

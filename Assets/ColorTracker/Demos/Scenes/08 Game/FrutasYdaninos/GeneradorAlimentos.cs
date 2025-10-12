@@ -5,6 +5,7 @@ public class GeneradorAlimentos : MonoBehaviour
 {
     public GameObject[] prefabsAlimentos; // Asignale los prefabs en el inspector
     private float intervalo = 0.7f;
+    private int intervaloEntero;
     [SerializeField]private Transform puntoA;
     [SerializeField] private Transform puntoB;
     [SerializeField] private float velocidad;
@@ -31,6 +32,8 @@ public class GeneradorAlimentos : MonoBehaviour
         while (true)
         {
             GenerarAlimento();
+            intervaloEntero = Random.Range(7, 11);
+            intervalo = intervaloEntero / 10f;
             yield return new WaitForSeconds(intervalo);
         }
     }

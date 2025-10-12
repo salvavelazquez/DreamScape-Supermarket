@@ -7,6 +7,7 @@ TagManager:
   - TrackerPointer
   - Fruta
   - Chatarra
+  - Destructor
   layers:
   - Default
   - TransparentFX
