@@ -5,6 +5,9 @@ TagManager:
   serializedVersion: 3
   tags:
   - TrackerPointer
+  - Fruta
+  - Chatarra
+  - Destructor
   layers:
   - Default
   - TransparentFX
