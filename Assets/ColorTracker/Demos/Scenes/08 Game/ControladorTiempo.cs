@@ -51,13 +51,13 @@ public class ControladorTiempo : MonoBehaviour
     {
         Time.timeScale = 0f;
 
-        Debug.Log("Juego pausado. Volviendo al menú en 3 segundos...");
+        Debug.Log("Juego pausado. Volviendo al menú en 5 segundos...");
         StartCoroutine(VolverAlMenuDespuesDeEspera());
     }
     IEnumerator VolverAlMenuDespuesDeEspera()
     {
         panelPuntajeFinal.SetActive(true);
-        yield return new WaitForSecondsRealtime(3f);
+        yield return new WaitForSecondsRealtime(5f);
         SceneManager.LoadScene("Menu");
     }
 }
